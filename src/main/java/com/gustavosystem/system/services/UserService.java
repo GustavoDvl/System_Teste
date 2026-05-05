@@ -1,9 +1,8 @@
 package com.gustavosystem.system.services;
 
-
 import com.gustavosystem.system.domain.User;
-import com.gustavosystem.system.dto.UserRequest;
-import com.gustavosystem.system.dto.UserResponse;
+import com.gustavosystem.system.dto.UserRequestDTO;
+import com.gustavosystem.system.dto.UserResponseDTO;
 import com.gustavosystem.system.exceptions.DataBaseException;
 import com.gustavosystem.system.exceptions.ResourceNotFoundException;
 import com.gustavosystem.system.mappers.UserMapper;
@@ -18,70 +17,67 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class UserService {
 
-    private final UserRepository userRepository;
+    private UserRepository repository;
 
-    public UserService(UserRepository repository){
-        this.userRepository = repository;
+    public UserService(UserRepository repository) {
+        this.repository = repository;
     }
 
     @Transactional
-    public UserResponse insert(UserRequest request){
-        try{
+    public UserResponseDTO insert(UserRequestDTO requestDTO) {
+        try {
             User entity = new User();
-            copyDtoToEntity(request, entity);
-            entity = userRepository.save(entity);
+            copyDtoToEntity(requestDTO, entity);
+            entity = repository.save(entity);
             return UserMapper.toDTO(entity);
+        } catch (DataIntegrityViolationException ex) {
+            throw new DataBaseException("A record withi this data already exists.");
         }
-        catch (DataIntegrityViolationException ex){
-            throw new DataBaseException(("A record with this data already exists."));
-        }
+
     }
 
     @Transactional
-    public UserResponse update(Long id, UserRequest request){
-        User entity = userRepository.findById(id)
-                .orElseThrow(()->
-                        new ResourceNotFoundException(("Resource not found.")));
-        try{
-            copyDtoToEntity(request, entity);
-            entity = userRepository.save(entity);
+    public UserResponseDTO update(Long id, UserRequestDTO requestDTO) {
+        User entity = repository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Resource not found."));
+        try {
+            copyDtoToEntity(requestDTO, entity);
             return UserMapper.toDTO(entity);
-        }
-        catch (DataIntegrityViolationException ex){
+        } catch (DataIntegrityViolationException ex) {
             throw new DataBaseException("A record with this data already exists.");
         }
 
     }
 
     @Transactional(readOnly = true)
-    public UserResponse findById(Long id){
-        User entity = userRepository.findById(id).orElseThrow(()-> new ResourceNotFoundException(("Resource not found.")));
-        return UserMapper.toDTO(entity);
+    public Page<UserResponseDTO> findAll(Pageable pageable){
+        Page<User> entity = repository.findAll(pageable);
+        return entity.map(UserMapper::toDTO);
     }
 
     @Transactional(readOnly = true)
-    public Page<UserResponse> findAll(Pageable pageable){
-        Page<User> entity = userRepository.findAll(pageable);
-        return entity.map(UserMapper::toDTO);
+    public UserResponseDTO findById(Long id){
+        User entity = repository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Resource not found."));
+        return UserMapper.toDTO(entity);
     }
 
     @Transactional(propagation = Propagation.SUPPORTS)
     public void deleteById(Long id){
-        if(!userRepository.existsById(id)){
-            throw new ResourceNotFoundException("Resource not found.");
-        }
+        if(!repository.existsById(id))
+            throw new ResourceNotFoundException("Id not found");
         try{
-            userRepository.deleteById(id);
+            repository.deleteById(id);
         }
-        catch(DataIntegrityViolationException e){
-            throw new DataBaseException("Data Base failure.");
+        catch (DataIntegrityViolationException ex){
+            throw new DataBaseException("Data base failure.");
         }
     }
 
-    
-    public static void copyDtoToEntity(UserRequest request, User entity){
-        entity.setName(request.name());
-        entity.setEmail(request.email());
-        entity.setPhone(request.phone());
+
+
+    public static void copyDtoToEntity(UserRequestDTO requestDTO, User entity) {
+        entity.setName(requestDTO.name());
+        entity.setEmail(requestDTO.email());
+        entity.setPhone(requestDTO.phone());
+
     }
 }

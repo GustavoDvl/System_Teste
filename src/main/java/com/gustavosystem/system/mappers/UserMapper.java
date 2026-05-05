@@ -1,12 +1,12 @@
 package com.gustavosystem.system.mappers;
 
 import com.gustavosystem.system.domain.User;
-import com.gustavosystem.system.dto.UserResponse;
+import com.gustavosystem.system.dto.UserResponseDTO;
 
 public class UserMapper {
 
-    public static UserResponse toDTO(User entity){
-        return new UserResponse(
+    public static UserResponseDTO toDTO(User entity){
+        return new UserResponseDTO(
                 entity.getId(),
                 entity.getName(),
                 entity.getEmail(),
